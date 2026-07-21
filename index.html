@@ -1,875 +1,1147 @@
 <!DOCTYPE html>
-
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="description" content="Guess My Fart — tap the button, rip a random fart, and guess which one it was. Pure Web Audio, no samples.">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" content="#1a0a2e">
+<meta name="theme-color" content="#160a2e">
+<meta property="og:title" content="Guess My Fart 💨">
+<meta property="og:description" content="Tap to rip one. Then guess what you just heard.">
 <title>Guess My Fart 💨</title>
-<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>💨</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
 <style>
-  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
-:root {
-–bg: #1a0a2e;
-–card: #2d1a4a;
-–yellow: #ffe94d;
-–orange: #ff8c42;
-–pink: #ff4fa3;
-–green: #4dffb4;
-–blue: #4db8ff;
-–purple: #c94dff;
-}
+  :root {
+    --bg0: #1c0c38;
+    --bg1: #0d0620;
+    --surface: rgba(255, 255, 255, 0.06);
+    --surface-border: rgba(255, 255, 255, 0.10);
+    --text: #ffffff;
+    --muted: rgba(255, 255, 255, 0.55);
+    --faint: rgba(255, 255, 255, 0.32);
+    --yellow: #ffd93d;
+    --orange: #ff9046;
+    --pink: #ff5ca8;
+    --green: #3dffb0;
+    --blue: #54baff;
+    --purple: #c06bff;
+    --font-display: 'Fredoka', 'Arial Rounded MT Bold', system-ui, sans-serif;
+    --font-body: 'Nunito', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  }
 
-html {
-background: #1a0a2e;
-}
+  html { background: var(--bg1); }
 
-body {
-font-family: ‘Nunito’, ‘Arial Rounded MT Bold’, Arial, sans-serif;
-background: #1a0a2e;
-min-height: 100vh;
-min-height: 100dvh;
-display: flex;
-flex-direction: column;
-align-items: center;
-justify-content: space-between;
-overflow: hidden;
-position: relative;
-padding: 20px 16px 30px;
-}
+  body {
+    font-family: var(--font-body);
+    color: var(--text);
+    background: radial-gradient(130% 90% at 50% -10%, var(--bg0) 0%, var(--bg1) 70%);
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    overflow: hidden;
+    position: relative;
+    padding: calc(16px + env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom));
+  }
 
-.blob {
-position: fixed;
-border-radius: 50%;
-filter: blur(80px);
-opacity: 0.18;
-pointer-events: none;
-animation: blobFloat 8s ease-in-out infinite alternate;
-}
-.blob1 { width: 300px; height: 300px; background: var(–purple); top: -80px; left: -80px; }
-.blob2 { width: 250px; height: 250px; background: var(–pink); bottom: -60px; right: -60px; animation-delay: 2s; }
-.blob3 { width: 200px; height: 200px; background: var(–green); top: 40%; left: 50%; animation-delay: 4s; }
+  /* ── Decorative background blobs ─────────────────────────────── */
+  .blob {
+    position: fixed;
+    border-radius: 50%;
+    filter: blur(80px);
+    opacity: 0.16;
+    pointer-events: none;
+    animation: blobFloat 9s ease-in-out infinite alternate;
+  }
+  .blob1 { width: 320px; height: 320px; background: var(--purple); top: -90px; left: -90px; }
+  .blob2 { width: 260px; height: 260px; background: var(--pink); bottom: -70px; right: -70px; animation-delay: 2s; }
+  .blob3 { width: 220px; height: 220px; background: var(--green); top: 42%; left: 55%; animation-delay: 4s; }
 
-@keyframes blobFloat {
-0% { transform: translate(0,0) scale(1); }
-100% { transform: translate(30px, 20px) scale(1.1); }
-}
+  @keyframes blobFloat {
+    from { transform: translate(0, 0) scale(1); }
+    to   { transform: translate(30px, 22px) scale(1.12); }
+  }
 
-.header {
-text-align: center;
-position: relative;
-z-index: 10;
-}
-.title {
-font-family: ‘Fredoka One’, ‘Arial Rounded MT Bold’, Arial, cursive;
-font-size: clamp(2rem, 8vw, 3rem);
-color: var(–yellow);
-text-shadow: 0 0 30px rgba(255,233,77,0.5), 3px 3px 0 rgba(0,0,0,0.4);
-line-height: 1.1;
-}
-.subtitle {
-font-size: clamp(0.75rem, 3vw, 0.9rem);
-color: rgba(255,255,255,0.5);
-margin-top: 4px;
-font-weight: 700;
-letter-spacing: 2px;
-text-transform: uppercase;
-}
+  /* ── Header ──────────────────────────────────────────────────── */
+  .header { text-align: center; position: relative; z-index: 10; }
 
-#statusBar {
-font-size: 0.7rem;
-padding: 4px 12px;
-border-radius: 20px;
-margin-top: 8px;
-font-weight: 700;
-letter-spacing: 1px;
-display: inline-block;
-transition: all 0.3s;
-}
-.s-warn { background: rgba(255,233,77,0.15); color: var(–yellow); border: 1px solid rgba(255,233,77,0.3); }
-.s-ok   { background: rgba(77,255,180,0.15); color: var(–green);  border: 1px solid rgba(77,255,180,0.3); }
-.s-err  { background: rgba(255,79,163,0.15);  color: var(–pink);   border: 1px solid rgba(255,79,163,0.3); }
+  .title {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: clamp(1.9rem, 8vw, 2.9rem);
+    color: var(--yellow);
+    text-shadow: 0 0 32px rgba(255, 217, 61, 0.45), 3px 3px 0 rgba(0, 0, 0, 0.35);
+    line-height: 1.1;
+  }
+  .subtitle {
+    font-size: clamp(0.72rem, 3vw, 0.88rem);
+    color: var(--muted);
+    margin-top: 4px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
 
-.sound-display {
-position: relative;
-z-index: 10;
-text-align: center;
-min-height: 80px;
-display: flex;
-flex-direction: column;
-align-items: center;
-justify-content: center;
-gap: 6px;
-}
-.sound-label {
-font-size: 0.7rem;
-letter-spacing: 3px;
-text-transform: uppercase;
-color: rgba(255,255,255,0.35);
-font-weight: 700;
-}
-.sound-name {
-font-family: ‘Fredoka One’, cursive;
-font-size: clamp(1.4rem, 5vw, 2rem);
-color: white;
-transition: all 0.3s ease;
-opacity: 0;
-transform: translateY(10px);
-}
-.sound-name.visible { opacity: 1; transform: translateY(0); }
-.sound-emoji {
-font-size: 2rem;
-opacity: 0;
-transform: scale(0);
-transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-.sound-emoji.visible { opacity: 1; transform: scale(1); }
+  #statusBar {
+    font-size: 0.72rem;
+    padding: 5px 14px;
+    border-radius: 999px;
+    margin-top: 10px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    display: inline-block;
+    transition: background 0.3s, color 0.3s, border-color 0.3s;
+    border: 1px solid transparent;
+  }
+  .s-warn { background: rgba(255, 217, 61, 0.14); color: var(--yellow); border-color: rgba(255, 217, 61, 0.3); }
+  .s-ok   { background: rgba(61, 255, 176, 0.14); color: var(--green);  border-color: rgba(61, 255, 176, 0.3); }
+  .s-err  { background: rgba(255, 92, 168, 0.14); color: var(--pink);   border-color: rgba(255, 92, 168, 0.3); }
 
-.button-area {
-position: relative;
-z-index: 10;
-display: flex;
-align-items: center;
-justify-content: center;
-}
+  /* ── Mode switch ─────────────────────────────────────────────── */
+  .mode-switch {
+    position: relative;
+    z-index: 10;
+    display: flex;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 999px;
+    background: var(--surface);
+    border: 1px solid var(--surface-border);
+  }
+  .mode-btn {
+    font-family: var(--font-body);
+    font-weight: 800;
+    font-size: 0.78rem;
+    letter-spacing: 0.5px;
+    color: var(--muted);
+    background: transparent;
+    border: none;
+    border-radius: 999px;
+    padding: 7px 16px;
+    cursor: pointer;
+    transition: background 0.25s, color 0.25s;
+  }
+  .mode-btn[aria-pressed="true"] {
+    background: var(--yellow);
+    color: #2a1a00;
+  }
+  .mode-btn:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
 
-.fart-ring {
-position: absolute;
-border-radius: 50%;
-border: 3px solid var(–yellow);
-opacity: 0;
-pointer-events: none;
-}
-.fart-ring.animate { animation: ringPulse 0.8s ease-out forwards; }
-@keyframes ringPulse {
-0%  { width: 160px; height: 160px; opacity: 0.7; }
-100%{ width: 340px; height: 340px; opacity: 0; }
-}
+  /* ── Sound display ───────────────────────────────────────────── */
+  .sound-display {
+    position: relative;
+    z-index: 10;
+    text-align: center;
+    min-height: 86px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .sound-label {
+    font-size: 0.7rem;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--faint);
+    font-weight: 700;
+  }
+  .sound-name {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: clamp(1.35rem, 5vw, 1.9rem);
+    color: var(--text);
+    transition: opacity 0.3s ease, transform 0.3s ease;
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  .sound-name.visible { opacity: 1; transform: translateY(0); }
+  .sound-emoji {
+    font-size: 2rem;
+    opacity: 0;
+    transform: scale(0);
+    transition: opacity 0.3s, transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .sound-emoji.visible { opacity: 1; transform: scale(1); }
 
-.fart-btn {
-width: 180px;
-height: 180px;
-border-radius: 50%;
-border: none;
-cursor: pointer;
-position: relative;
-background: radial-gradient(circle at 35% 35%, #ffe97a, #ff8c42 60%, #ff5500);
-box-shadow:
-0 0 0 6px rgba(255,233,77,0.2),
-0 0 40px rgba(255,140,66,0.4),
-0 8px 32px rgba(0,0,0,0.5),
-inset 0 -6px 20px rgba(0,0,0,0.3),
-inset 0 6px 20px rgba(255,255,255,0.2);
-transition: transform 0.1s cubic-bezier(0.34,1.56,0.64,1), box-shadow 0.1s ease;
--webkit-user-select: none;
-user-select: none;
-touch-action: manipulation;
-}
-.fart-btn:active {
-transform: scale(0.88) !important;
-box-shadow: 0 0 0 4px rgba(255,233,77,0.1), 0 4px 16px rgba(0,0,0,0.5);
-}
-.fart-btn.shake { animation: btnShake 0.5s ease-out; }
-@keyframes btnShake {
-0%,100% { transform: scale(1) rotate(0deg); }
-15% { transform: scale(1.08) rotate(-3deg); }
-30% { transform: scale(1.05) rotate(3deg); }
-50% { transform: scale(1.02) rotate(-2deg); }
-75% { transform: scale(1.01) rotate(1deg); }
-}
-.btn-inner {
-font-size: 3.5rem;
-display: flex; align-items: center; justify-content: center;
-height: 100%;
-animation: btnBreathe 3s ease-in-out infinite;
-pointer-events: none;
-}
-@keyframes btnBreathe {
-0%,100% { transform: scale(1); }
-50% { transform: scale(1.06); }
-}
+  /* ── Big button ──────────────────────────────────────────────── */
+  .button-area {
+    position: relative;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
 
-.particles {
-position: fixed; top: 0; left: 0;
-width: 100%; height: 100%;
-pointer-events: none; z-index: 20; overflow: hidden;
-}
-.particle {
-position: absolute; border-radius: 50%;
-pointer-events: none;
-animation: particleFly 0.9s ease-out forwards;
-}
-@keyframes particleFly {
-0%   { opacity: 1; transform: translate(0,0) scale(1); }
-100% { opacity: 0; transform: translate(var(–tx), var(–ty)) scale(0); }
-}
+  .fart-ring {
+    position: absolute;
+    border-radius: 50%;
+    border: 3px solid var(--yellow);
+    opacity: 0;
+    pointer-events: none;
+  }
+  .fart-ring.animate { animation: ringPulse 0.8s ease-out forwards; }
+  @keyframes ringPulse {
+    from { width: 160px; height: 160px; opacity: 0.7; }
+    to   { width: 340px; height: 340px; opacity: 0; }
+  }
 
-.counter-area {
-position: relative; z-index: 10;
-display: flex; flex-direction: column;
-align-items: center; gap: 8px;
-}
-.counter-label {
-font-size: 0.65rem; letter-spacing: 3px;
-text-transform: uppercase;
-color: rgba(255,255,255,0.3); font-weight: 700;
-}
-.counter-pills {
-display: flex; gap: 6px; flex-wrap: wrap;
-justify-content: center; max-width: 300px;
-}
-.pill {
-font-family: ‘Fredoka One’, cursive;
-font-size: 0.72rem; padding: 4px 10px;
-border-radius: 20px;
-background: rgba(255,255,255,0.07);
-color: rgba(255,255,255,0.4);
-border: 1px solid rgba(255,255,255,0.1);
-transition: all 0.3s ease;
-white-space: nowrap;
-}
-.pill.active {
-background: rgba(255,233,77,0.15);
-color: var(–yellow);
-border-color: rgba(255,233,77,0.4);
-box-shadow: 0 0 12px rgba(255,233,77,0.2);
-}
+  .fart-btn {
+    width: 176px;
+    height: 176px;
+    border-radius: 50%;
+    border: none;
+    cursor: pointer;
+    position: relative;
+    background: radial-gradient(circle at 35% 32%, #ffe97a, #ff9046 58%, #ff5500);
+    box-shadow:
+      0 0 0 6px rgba(255, 217, 61, 0.18),
+      0 0 44px rgba(255, 144, 70, 0.38),
+      0 10px 32px rgba(0, 0, 0, 0.5),
+      inset 0 -6px 20px rgba(0, 0, 0, 0.3),
+      inset 0 6px 20px rgba(255, 255, 255, 0.22);
+    transition: transform 0.1s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.1s ease;
+    -webkit-user-select: none;
+    user-select: none;
+    touch-action: manipulation;
+  }
+  .fart-btn:active {
+    transform: scale(0.9);
+    box-shadow: 0 0 0 4px rgba(255, 217, 61, 0.1), 0 4px 16px rgba(0, 0, 0, 0.5);
+  }
+  .fart-btn:focus-visible { outline: 4px solid var(--blue); outline-offset: 6px; }
+  .fart-btn.shake { animation: btnShake 0.5s ease-out; }
+  @keyframes btnShake {
+    0%, 100% { transform: scale(1) rotate(0deg); }
+    15% { transform: scale(1.08) rotate(-3deg); }
+    30% { transform: scale(1.05) rotate(3deg); }
+    50% { transform: scale(1.02) rotate(-2deg); }
+    75% { transform: scale(1.01) rotate(1deg); }
+  }
+  .btn-inner {
+    font-size: 3.4rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    animation: btnBreathe 3s ease-in-out infinite;
+    pointer-events: none;
+  }
+  @keyframes btnBreathe {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.06); }
+  }
 
-.cloud {
-position: fixed; pointer-events: none;
-font-size: 2rem; opacity: 0; z-index: 5;
-animation: cloudFloat 3s ease-out forwards;
-}
-@keyframes cloudFloat {
-0%   { opacity: 0.8; transform: translateY(0) scale(0.5); }
-100% { opacity: 0;   transform: translateY(-200px) scale(1.5); }
-}
+  /* ── Guess options ───────────────────────────────────────────── */
+  .guess-area {
+    position: relative;
+    z-index: 10;
+    display: none;
+    flex-direction: column;
+    gap: 8px;
+    width: min(320px, 92vw);
+  }
+  .guess-area.visible { display: flex; }
+  .guess-btn {
+    font-family: var(--font-display);
+    font-weight: 500;
+    font-size: 1rem;
+    color: var(--text);
+    background: var(--surface);
+    border: 1.5px solid var(--surface-border);
+    border-radius: 16px;
+    padding: 12px 16px;
+    cursor: pointer;
+    transition: background 0.2s, border-color 0.2s, transform 0.1s;
+    text-align: left;
+  }
+  .guess-btn:hover { background: rgba(255, 255, 255, 0.1); }
+  .guess-btn:active { transform: scale(0.97); }
+  .guess-btn:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+  .guess-btn.correct { background: rgba(61, 255, 176, 0.18); border-color: var(--green); color: var(--green); }
+  .guess-btn.wrong   { background: rgba(255, 92, 168, 0.15); border-color: var(--pink); color: var(--pink); }
+  .guess-btn:disabled { cursor: default; }
+
+  .score-line {
+    font-size: 0.72rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-weight: 800;
+    text-align: center;
+  }
+
+  /* ── Particles & clouds ──────────────────────────────────────── */
+  .particles {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 20;
+    overflow: hidden;
+  }
+  .particle {
+    position: absolute;
+    border-radius: 50%;
+    pointer-events: none;
+    animation: particleFly 0.9s ease-out forwards;
+  }
+  @keyframes particleFly {
+    from { opacity: 1; transform: translate(0, 0) scale(1); }
+    to   { opacity: 0; transform: translate(var(--tx), var(--ty)) scale(0); }
+  }
+
+  .cloud {
+    position: fixed;
+    pointer-events: none;
+    font-size: 2rem;
+    opacity: 0;
+    z-index: 5;
+    animation: cloudFloat 3s ease-out forwards;
+  }
+  @keyframes cloudFloat {
+    from { opacity: 0.8; transform: translateY(0) scale(0.5); }
+    to   { opacity: 0;   transform: translateY(-200px) scale(1.5); }
+  }
+
+  /* ── Counter & pills ─────────────────────────────────────────── */
+  .counter-area {
+    position: relative;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+  .counter-label {
+    font-size: 0.65rem;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--faint);
+    font-weight: 700;
+  }
+  .counter-pills {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    justify-content: center;
+    max-width: 340px;
+    list-style: none;
+  }
+  .pill {
+    font-family: var(--font-display);
+    font-weight: 500;
+    font-size: 0.7rem;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--surface);
+    color: rgba(255, 255, 255, 0.42);
+    border: 1px solid var(--surface-border);
+    transition: background 0.3s, color 0.3s, border-color 0.3s, box-shadow 0.3s;
+    white-space: nowrap;
+  }
+  .pill.active {
+    background: rgba(255, 217, 61, 0.15);
+    color: var(--yellow);
+    border-color: rgba(255, 217, 61, 0.4);
+    box-shadow: 0 0 12px rgba(255, 217, 61, 0.2);
+  }
+
+  footer {
+    position: relative;
+    z-index: 10;
+    text-align: center;
+    font-size: 0.6rem;
+    color: rgba(255, 255, 255, 0.22);
+    letter-spacing: 1px;
+  }
+
+  /* ── Mute toggle ─────────────────────────────────────────────── */
+  .mute-btn {
+    position: fixed;
+    top: calc(14px + env(safe-area-inset-top));
+    right: calc(14px + env(safe-area-inset-right));
+    z-index: 30;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    border: 1px solid var(--surface-border);
+    background: var(--surface);
+    font-size: 1.15rem;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.2s, transform 0.1s;
+  }
+  .mute-btn:hover { background: rgba(255, 255, 255, 0.12); }
+  .mute-btn:active { transform: scale(0.92); }
+  .mute-btn:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+
+  /* ── Reduced motion ──────────────────────────────────────────── */
+  @media (prefers-reduced-motion: reduce) {
+    .blob, .btn-inner { animation: none; }
+    .fart-btn.shake { animation: none; }
+    .sound-name, .sound-emoji, .pill, .mode-btn, .guess-btn { transition-duration: 0.01s; }
+  }
 </style>
-
 </head>
 <body>
 
-<div class="blob blob1"></div>
-<div class="blob blob2"></div>
-<div class="blob blob3"></div>
-<div class="particles" id="particles"></div>
+<div class="blob blob1" aria-hidden="true"></div>
+<div class="blob blob2" aria-hidden="true"></div>
+<div class="blob blob3" aria-hidden="true"></div>
+<div class="particles" id="particles" aria-hidden="true"></div>
+
+<button class="mute-btn" id="muteBtn" aria-label="Mute sounds" aria-pressed="false">🔊</button>
 
 <header class="header">
-  <div class="title">💨 Guess My Fart</div>
-  <div class="subtitle">tap to rip one</div>
-  <div id="statusBar" class="s-warn">tap the button to start</div>
+  <h1 class="title">💨 Guess My Fart</h1>
+  <p class="subtitle" id="subtitle">tap to rip one</p>
+  <div id="statusBar" class="s-warn" role="status" aria-live="polite">tap the button to start</div>
 </header>
 
+<div class="mode-switch" role="group" aria-label="Game mode">
+  <button class="mode-btn" id="modeFree" aria-pressed="true">🎛 Free play</button>
+  <button class="mode-btn" id="modeGuess" aria-pressed="false">🕵️ Guess mode</button>
+</div>
+
 <div class="sound-display">
-  <div class="sound-emoji" id="soundEmoji">💨</div>
+  <div class="sound-emoji" id="soundEmoji" aria-hidden="true">💨</div>
   <div class="sound-label" id="soundLabel">—</div>
   <div class="sound-name" id="soundName"></div>
 </div>
 
 <div class="button-area">
-  <div class="fart-ring" id="ring1"></div>
-  <div class="fart-ring" id="ring2"></div>
-  <div class="fart-ring" id="ring3"></div>
+  <div class="fart-ring" id="ring1" aria-hidden="true"></div>
+  <div class="fart-ring" id="ring2" aria-hidden="true"></div>
+  <div class="fart-ring" id="ring3" aria-hidden="true"></div>
   <button class="fart-btn" id="fartBtn" aria-label="Play fart sound">
-    <div class="btn-inner">💩</div>
+    <span class="btn-inner" aria-hidden="true">💩</span>
   </button>
 </div>
 
-<footer style="position:relative;z-index:10;text-align:center;font-size:0.6rem;color:rgba(255,255,255,0.2);letter-spacing:1px;">
-  Created by Šimi based on an idea with Pepé
-</footer>
+<div class="guess-area" id="guessArea" role="group" aria-label="Guess which fart you heard">
+  <div class="score-line" id="scoreLine">Score 0 · Streak 0 · Best 0</div>
+  <button class="guess-btn" data-slot="0"></button>
+  <button class="guess-btn" data-slot="1"></button>
+  <button class="guess-btn" data-slot="2"></button>
+</div>
 
 <div class="counter-area">
   <div class="counter-label" id="counterLabel">ready to rip</div>
-  <div class="counter-pills" id="pills"></div>
+  <ul class="counter-pills" id="pills"></ul>
 </div>
 
+<footer>Created by Šimi based on an idea with Pepé</footer>
+
 <script>
-(function() {
+(function () {
   'use strict';
 
-  // ── Audio helpers ──────────────────────────────────────────────────────────
-  let audioCtx = null;
-  let masterGain = null;
+  // ═══════════════════════════════════════════════════════════════
+  //  AUDIO ENGINE
+  //  All sounds are synthesized live — no samples. The realism comes
+  //  from four ingredients a plain LFO-tremolo can't give you:
+  //    1. irregular flutter: the sputter rate itself wobbles and is
+  //       perturbed by low-passed noise, so no two cycles are alike
+  //    2. saturation: a tanh waveshaper fattens the raw sawtooth
+  //    3. body resonance: peaking filters around 180–300 Hz mimic
+  //       the resonant cavity (and keep energy where phone speakers
+  //       can actually reproduce it)
+  //    4. per-play randomization: pitch, rate and length jitter on
+  //       every single tap
+  // ═══════════════════════════════════════════════════════════════
 
-  function getCtx() {
-    if (!audioCtx) {
-      try {
-        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        masterGain = audioCtx.createGain();
-        masterGain.gain.value = 3.0;
-        masterGain.connect(audioCtx.destination);
-      } catch(e) {
-        setStatus('err', '❌ Web Audio not supported');
-        return null;
-      }
-    }
+  var audioCtx = null;
+  var master = null;
+  var muted = false;
+
+  function rr(lo, hi) { return lo + Math.random() * (hi - lo); }
+
+  function ensureCtx() {
+    if (audioCtx) return audioCtx;
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    audioCtx = new AC();
+
+    // Master chain: gain → compressor → destination.
+    // The compressor acts as a limiter so overlapping farts never clip.
+    var comp = audioCtx.createDynamicsCompressor();
+    comp.threshold.value = -14;
+    comp.knee.value = 18;
+    comp.ratio.value = 12;
+    comp.attack.value = 0.002;
+    comp.release.value = 0.22;
+
+    master = audioCtx.createGain();
+    master.gain.value = muted ? 0 : 1.35;
+    master.connect(comp);
+    comp.connect(audioCtx.destination);
     return audioCtx;
   }
 
-  function dest() {
-    return masterGain || audioCtx.destination;
+  // Shared 2-second white-noise buffer, generated once.
+  var noiseBuffer = null;
+  function getNoiseBuffer(ctx) {
+    if (!noiseBuffer) {
+      var n = Math.ceil(ctx.sampleRate * 2);
+      noiseBuffer = ctx.createBuffer(1, n, ctx.sampleRate);
+      var d = noiseBuffer.getChannelData(0);
+      for (var i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+    }
+    return noiseBuffer;
   }
 
-  function noise(ctx, t0, dur, vol, lo, hi) {
-    var n = Math.ceil(ctx.sampleRate * dur);
-    var buf = ctx.createBuffer(1, n, ctx.sampleRate);
-    var d = buf.getChannelData(0);
-    for (var i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+  function noiseSource(ctx) {
     var src = ctx.createBufferSource();
-    src.buffer = buf;
-    var filt = ctx.createBiquadFilter();
-    filt.type = 'bandpass';
-    filt.frequency.value = (lo + hi) / 2;
-    filt.Q.value = 0.7;
+    src.buffer = getNoiseBuffer(ctx);
+    src.loop = true;
+    src.loopStart = Math.random(); // random offset so bursts differ
+    return src;
+  }
+
+  // tanh soft-clip curves, cached per drive amount
+  var curveCache = {};
+  function shaperCurve(drive) {
+    var key = Math.round(drive * 10);
+    if (!curveCache[key]) {
+      var c = new Float32Array(1024);
+      for (var i = 0; i < 1024; i++) {
+        var x = (i / 511.5) - 1;
+        c[i] = Math.tanh(drive * x);
+      }
+      curveCache[key] = c;
+    }
+    return curveCache[key];
+  }
+
+  // ── Core fart voice ──────────────────────────────────────────
+  // Layers: saturated sawtooth (body) + band-passed noise (air),
+  // both amplitude-modulated by an irregular flutter, then pushed
+  // through resonant "body" filters.
+  function voice(t0, o) {
+    var ctx = audioCtx;
+    var dur     = (o.dur || 0.7) * rr(0.92, 1.1);
+    var f0      = (o.f0  || 110) * rr(0.93, 1.07);
+    var f1      = (o.f1  || f0 * 0.6) * rr(0.93, 1.07);
+    var flutter = (o.flutter || 26) * rr(0.85, 1.15);
+    var depth   = o.depth   !== undefined ? o.depth   : 0.5;
+    var jitter  = o.jitter  !== undefined ? o.jitter  : 0.35;
+    var noiseLv = o.noise   !== undefined ? o.noise   : 0.5;
+    var drive   = o.drive   !== undefined ? o.drive   : 2.5;
+    var vol     = o.vol     !== undefined ? o.vol     : 0.7;
+    var attack  = o.attack  !== undefined ? o.attack  : 0.012;
+    var type    = o.type    || 'sawtooth';
+    var end = t0 + dur;
+
+    // — flutter: AM gain perturbed by a wobbling LFO + slow noise —
+    var am = ctx.createGain();
+    am.gain.value = 1 - depth * 0.5;
+
+    var lfo = ctx.createOscillator();
+    lfo.type = 'sine';
+    lfo.frequency.value = flutter;
+    var lfoG = ctx.createGain();
+    lfoG.gain.value = depth * 0.55;
+    lfo.connect(lfoG);
+    lfoG.connect(am.gain);
+
+    var wob = ctx.createOscillator();           // wobbles the flutter rate
+    wob.type = 'sine';
+    wob.frequency.value = rr(1.8, 4.2);
+    var wobG = ctx.createGain();
+    wobG.gain.value = flutter * jitter;
+    wob.connect(wobG);
+    wobG.connect(lfo.frequency);
+
+    var njSrc = noiseSource(ctx);               // random sputter component
+    var njLP = ctx.createBiquadFilter();
+    njLP.type = 'lowpass';
+    njLP.frequency.value = flutter * 0.9;
+    var njG = ctx.createGain();
+    njG.gain.value = depth * 0.6;
+    njSrc.connect(njLP);
+    njLP.connect(njG);
+    njG.connect(am.gain);
+
+    // — tone layer: saw → tanh shaper → lowpass → envelope —
+    var osc = ctx.createOscillator();
+    osc.type = type;
+    osc.frequency.setValueAtTime(f0 * 1.12, t0);
+    osc.frequency.exponentialRampToValueAtTime(f0, t0 + Math.min(0.06, dur * 0.2));
+    osc.frequency.exponentialRampToValueAtTime(Math.max(f1, 25), end);
+
+    var shaper = ctx.createWaveShaper();
+    shaper.curve = shaperCurve(drive);
+    shaper.oversample = '2x';
+
+    var toneLP = ctx.createBiquadFilter();
+    toneLP.type = 'lowpass';
+    toneLP.frequency.setValueAtTime(Math.min(f0 * 9, 2400), t0);
+    toneLP.frequency.exponentialRampToValueAtTime(Math.max(f1 * 5, 200), end);
+
+    var toneEnv = ctx.createGain();
+    toneEnv.gain.setValueAtTime(0.0001, t0);
+    toneEnv.gain.exponentialRampToValueAtTime(vol * 0.62, t0 + attack);
+    toneEnv.gain.setValueAtTime(vol * 0.62, t0 + dur * 0.55);
+    toneEnv.gain.exponentialRampToValueAtTime(0.0001, end);
+
+    osc.connect(shaper);
+    shaper.connect(toneLP);
+    toneLP.connect(toneEnv);
+    toneEnv.connect(am);
+
+    // — air layer: noise → bandpass → envelope —
+    var nSrc = noiseSource(ctx);
+    var nBP = ctx.createBiquadFilter();
+    nBP.type = 'bandpass';
+    nBP.frequency.setValueAtTime(f0 * 2.6, t0);
+    nBP.frequency.exponentialRampToValueAtTime(Math.max(f1 * 2.2, 60), end);
+    nBP.Q.value = o.noiseQ !== undefined ? o.noiseQ : 0.85;
+
+    var nEnv = ctx.createGain();
+    nEnv.gain.setValueAtTime(0.0001, t0);
+    nEnv.gain.exponentialRampToValueAtTime(vol * noiseLv, t0 + attack);
+    nEnv.gain.setValueAtTime(vol * noiseLv, t0 + dur * 0.5);
+    nEnv.gain.exponentialRampToValueAtTime(0.0001, end);
+
+    nSrc.connect(nBP);
+    nBP.connect(nEnv);
+    nEnv.connect(am);
+
+    // — body resonance + gentle top-cut, slight random pan —
+    var body = ctx.createBiquadFilter();
+    body.type = 'peaking';
+    body.frequency.value = rr(170, 280);
+    body.Q.value = 1.6;
+    body.gain.value = 5;
+
+    var cut = ctx.createBiquadFilter();
+    cut.type = 'lowpass';
+    cut.frequency.value = 1600;
+
+    am.connect(body);
+    body.connect(cut);
+
+    var out = cut;
+    if (ctx.createStereoPanner) {
+      var pan = ctx.createStereoPanner();
+      pan.pan.value = rr(-0.25, 0.25);
+      cut.connect(pan);
+      out = pan;
+    }
+    out.connect(master);
+
+    var stopAt = end + 0.08;
+    osc.start(t0);   osc.stop(stopAt);
+    lfo.start(t0);   lfo.stop(stopAt);
+    wob.start(t0);   wob.stop(stopAt);
+    njSrc.start(t0); njSrc.stop(stopAt);
+    nSrc.start(t0);  nSrc.stop(stopAt);
+    return dur;
+  }
+
+  // Short filtered-noise burst (rumbles, hisses, aftershocks)
+  function noiseBurst(t0, dur, volume, hz, q) {
+    var ctx = audioCtx;
+    var src = noiseSource(ctx);
+    var bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = hz;
+    bp.Q.value = q || 0.7;
     var g = ctx.createGain();
-    g.gain.setValueAtTime(vol, t0);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(volume, t0 + 0.03);
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-    src.connect(filt); filt.connect(g); g.connect(dest());
+    src.connect(bp); bp.connect(g); g.connect(master);
     src.start(t0); src.stop(t0 + dur + 0.05);
   }
 
-  function tone(ctx, t0, type, fStart, fEnd, dur, vol) {
-    var o = ctx.createOscillator();
-    var g = ctx.createGain();
-    o.type = type;
-    o.frequency.setValueAtTime(fStart, t0);
-    if (fEnd) o.frequency.exponentialRampToValueAtTime(fEnd, t0 + dur);
-    g.gain.setValueAtTime(vol, t0);
-    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-    o.connect(g); g.connect(dest());
-    o.start(t0); o.stop(t0 + dur + 0.05);
+  // Wet bubble blips (sine pitch-drops + tiny noise ticks)
+  function bubbles(t0, count, spread, baseF, volume) {
+    var ctx = audioCtx;
+    for (var i = 0; i < count; i++) {
+      var dt = (i / count) * spread + rr(0, spread / count);
+      var f = baseF * rr(0.75, 1.5);
+      var o = ctx.createOscillator();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(f * 1.45, t0 + dt);
+      o.frequency.exponentialRampToValueAtTime(f, t0 + dt + 0.09);
+      var g = ctx.createGain();
+      var v = volume * rr(0.6, 1);
+      g.gain.setValueAtTime(0.0001, t0 + dt);
+      g.gain.exponentialRampToValueAtTime(v, t0 + dt + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dt + 0.13);
+      o.connect(g); g.connect(master);
+      o.start(t0 + dt); o.stop(t0 + dt + 0.16);
+      noiseBurst(t0 + dt, 0.08, volume * 0.35, rr(400, 900), 2);
+    }
   }
 
-  // ── Helper: tremolo fart core ─────────────────────────────────────────────
-  // baseFreq: fundamental Hz, tremRate: wobble speed, dur: seconds
-  // This is the key to realistic farts: amplitude-modulated low noise + sawtooth
-  function fartCore(ctx, t, baseFreq, tremRate, dur, vol) {
-    // Noise layer (the "air/breath" component)
-    var n = Math.ceil(ctx.sampleRate * dur);
-    var buf = ctx.createBuffer(1, n, ctx.sampleRate);
-    var d = buf.getChannelData(0);
-    for (var i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
-    var nSrc = ctx.createBufferSource();
-    nSrc.buffer = buf;
-    var nFilt = ctx.createBiquadFilter();
-    nFilt.type = 'bandpass';
-    nFilt.frequency.value = baseFreq * 1.5;
-    nFilt.Q.value = 1.2;
-    var nGain = ctx.createGain();
-    nGain.gain.setValueAtTime(vol * 0.4, t);
-    nGain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    nSrc.connect(nFilt); nFilt.connect(nGain); nGain.connect(dest());
-    nSrc.start(t); nSrc.stop(t + dur + 0.05);
-
-    // Oscillator layer (the "body" tone)
-    var osc = ctx.createOscillator();
-    osc.type = 'sawtooth';
-    osc.frequency.value = baseFreq;
-
-    // LFO for tremolo (creates the "brrrp" flutter)
-    var lfo = ctx.createOscillator();
-    var lfoGain = ctx.createGain();
-    lfo.frequency.value = tremRate;
-    lfoGain.gain.value = vol * 0.5;
-    lfo.connect(lfoGain);
-
-    var oscGain = ctx.createGain();
-    oscGain.gain.setValueAtTime(vol * 0.6, t);
-    oscGain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    lfoGain.connect(oscGain.gain);
-
-    osc.connect(oscGain); oscGain.connect(dest());
-    lfo.start(t); osc.start(t);
-    osc.stop(t + dur + 0.05); lfo.stop(t + dur + 0.05);
-  }
-
-  // ── Sound definitions ──────────────────────────────────────────────────────
+  // ── Sound presets ────────────────────────────────────────────
+  // Each play() returns the total duration in seconds.
   var SOUNDS = [
     {
-      name: 'The Classic', emoji: '💨', color: '#ffe94d',
-      fn: function(ctx) {
-        // Standard medium fart: starts strong, tapers off
-        var t = ctx.currentTime;
-        var o = ctx.createOscillator();
-        var lfo = ctx.createOscillator();
-        var lfoG = ctx.createGain();
-        var g = ctx.createGain();
-        o.type = 'sawtooth';
-        o.frequency.setValueAtTime(120, t);
-        o.frequency.exponentialRampToValueAtTime(75, t + 0.7);
-        lfo.frequency.value = 28; lfoG.gain.value = 0.4;
-        lfo.connect(lfoG); lfoG.connect(g.gain);
-        g.gain.setValueAtTime(0.7, t);
-        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.7);
-        o.connect(g); g.connect(dest());
-        noise(ctx, t, 0.7, 0.5, 80, 400);
-        lfo.start(t); o.start(t); o.stop(t + 0.75); lfo.stop(t + 0.75);
+      name: 'The Classic', emoji: '💨', color: '#ffd93d', vib: [180],
+      play: function (t) {
+        return voice(t, { dur: 0.75, f0: 115, f1: 68, flutter: 27, depth: 0.55, noise: 0.5, drive: 2.6, vol: 0.75 });
       }
     },
     {
-      name: 'The Ripper', emoji: '💥', color: '#ff4fa3',
-      fn: function(ctx) {
-        // Short, explosive, loud – high pressure release
-        var t = ctx.currentTime;
-        var o = ctx.createOscillator();
-        var lfo = ctx.createOscillator();
-        var lfoG = ctx.createGain();
-        var g = ctx.createGain();
-        o.type = 'sawtooth';
-        o.frequency.setValueAtTime(160, t);
-        o.frequency.exponentialRampToValueAtTime(60, t + 0.35);
-        lfo.frequency.value = 55; lfoG.gain.value = 0.5;
-        lfo.connect(lfoG); lfoG.connect(g.gain);
-        g.gain.setValueAtTime(0.9, t);
-        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.35);
-        o.connect(g); g.connect(dest());
-        noise(ctx, t, 0.35, 0.8, 100, 800);
-        lfo.start(t); o.start(t); o.stop(t + 0.4); lfo.stop(t + 0.4);
+      name: 'The Ripper', emoji: '💥', color: '#ff5ca8', vib: [90, 40, 70],
+      play: function (t) {
+        return voice(t, { dur: 0.38, f0: 175, f1: 62, flutter: 48, depth: 0.65, jitter: 0.5, noise: 0.85, drive: 4.5, vol: 0.9, attack: 0.005 });
       }
     },
     {
-      name: 'The Long One', emoji: '😮‍💨', color: '#4db8ff',
-      fn: function(ctx) {
-        // Slow, sustained, trailing off – the "sigh" fart
-        var t = ctx.currentTime;
-        var o = ctx.createOscillator();
-        var lfo = ctx.createOscillator();
-        var lfoG = ctx.createGain();
-        var g = ctx.createGain();
-        o.type = 'sawtooth';
-        o.frequency.setValueAtTime(100, t);
-        o.frequency.linearRampToValueAtTime(110, t + 0.5);
-        o.frequency.exponentialRampToValueAtTime(55, t + 2.2);
-        lfo.frequency.value = 18; lfoG.gain.value = 0.3;
-        lfo.connect(lfoG); lfoG.connect(g.gain);
-        g.gain.setValueAtTime(0, t);
-        g.gain.linearRampToValueAtTime(0.65, t + 0.1);
-        g.gain.setValueAtTime(0.55, t + 1.5);
-        g.gain.exponentialRampToValueAtTime(0.0001, t + 2.2);
-        o.connect(g); g.connect(dest());
-        noise(ctx, t, 2.2, 0.35, 60, 300);
-        lfo.start(t); o.start(t); o.stop(t + 2.25); lfo.stop(t + 2.25);
+      name: 'The Long One', emoji: '😮‍💨', color: '#54baff', vib: [700],
+      play: function (t) {
+        return voice(t, { dur: 2.3, f0: 96, f1: 48, flutter: 17, depth: 0.55, jitter: 0.45, noise: 0.4, drive: 2.2, vol: 0.68 });
       }
     },
     {
-      name: 'The Squeaker', emoji: '🐭', color: '#c94dff',
-      fn: function(ctx) {
-        // Very brief, high-pitched – clenched cheeks
-        var t = ctx.currentTime;
-        var o = ctx.createOscillator();
-        var lfo = ctx.createOscillator();
-        var lfoG = ctx.createGain();
-        var g = ctx.createGain();
-        o.type = 'sawtooth';
-        o.frequency.setValueAtTime(320, t);
-        o.frequency.exponentialRampToValueAtTime(180, t + 0.18);
-        lfo.frequency.value = 45; lfoG.gain.value = 0.4;
-        lfo.connect(lfoG); lfoG.connect(g.gain);
-        g.gain.setValueAtTime(0.6, t);
-        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
-        o.connect(g); g.connect(dest());
-        noise(ctx, t, 0.18, 0.4, 200, 900);
-        lfo.start(t); o.start(t); o.stop(t + 0.22); lfo.stop(t + 0.22);
+      name: 'The Squeaker', emoji: '🐭', color: '#c06bff', vib: [60],
+      play: function (t) {
+        return voice(t, { dur: 0.22, f0: 350, f1: 190, flutter: 62, depth: 0.5, noise: 0.3, noiseQ: 2, drive: 1.6, vol: 0.62, attack: 0.006 });
       }
     },
     {
-      name: 'The Wet One', emoji: '💦', color: '#4dffb4',
-      fn: function(ctx) {
-        // Moist, bubbling – lots of high noise, interrupted tone
-        var t = ctx.currentTime;
-        noise(ctx, t, 0.9, 0.7, 150, 1200);
-        // Interrupted bursts simulating liquid bubbles
-        [0, 0.08, 0.17, 0.27, 0.38, 0.5, 0.63, 0.75].forEach(function(dt, i) {
-          var o = ctx.createOscillator();
-          var g = ctx.createGain();
-          o.type = 'sawtooth';
-          o.frequency.value = 130 - i * 5;
-          var bDur = 0.06 + Math.random() * 0.04;
-          g.gain.setValueAtTime(0.5, t + dt);
-          g.gain.exponentialRampToValueAtTime(0.0001, t + dt + bDur);
-          o.connect(g); g.connect(dest());
-          o.start(t + dt); o.stop(t + dt + bDur + 0.02);
+      name: 'The Wet One', emoji: '💦', color: '#3dffb0', vib: [60, 30, 60, 30, 120],
+      play: function (t) {
+        var d = voice(t, { dur: 0.85, f0: 125, f1: 70, flutter: 33, depth: 0.7, jitter: 0.55, noise: 0.75, noiseQ: 1.4, drive: 3.2, vol: 0.72 });
+        bubbles(t + 0.05, 7, d * 0.85, 130, 0.4);
+        return d;
+      }
+    },
+    {
+      name: 'The Silent Killer', emoji: '☠️', color: '#aaaaaa', vib: [30, 400, 30],
+      play: function (t) {
+        noiseBurst(t, 3.2, 0.1, 60, 0.5);
+        return voice(t, { dur: 3.2, f0: 46, f1: 34, type: 'sine', flutter: 8, depth: 0.3, noise: 0.18, drive: 0.8, vol: 0.26, attack: 0.5 });
+      }
+    },
+    {
+      name: 'The Machine Gun', emoji: '🔫', color: '#ff9046', vib: [50, 40, 50, 40, 50, 40, 50],
+      play: function (t) {
+        var gaps = [0, 0.11, 0.21, 0.30, 0.38, 0.45, 0.51, 0.56, 0.61];
+        gaps.forEach(function (dt, i) {
+          voice(t + dt, {
+            dur: 0.08, f0: 150 - i * 9, f1: 90 - i * 5,
+            flutter: 50, depth: 0.5, noise: 0.55, drive: 3.5,
+            vol: 0.6 - i * 0.02, attack: 0.004
+          });
         });
+        return 0.75;
       }
     },
     {
-      name: 'The Silent Killer', emoji: '☠️', color: '#aaaaaa',
-      fn: function(ctx) {
-        // Almost inaudible low rumble – you know it's there
-        var t = ctx.currentTime;
-        noise(ctx, t, 3.5, 0.12, 20, 90);
-        var o = ctx.createOscillator();
-        var g = ctx.createGain();
-        o.type = 'sine'; o.frequency.value = 45;
-        g.gain.setValueAtTime(0, t);
-        g.gain.linearRampToValueAtTime(0.18, t + 0.8);
-        g.gain.setValueAtTime(0.15, t + 2.5);
-        g.gain.linearRampToValueAtTime(0, t + 3.5);
-        o.connect(g); g.connect(dest());
-        o.start(t); o.stop(t + 3.6);
+      name: 'The Rumbler', emoji: '🌋', color: '#ff9046', vib: [900],
+      play: function (t) {
+        noiseBurst(t, 2.4, 0.3, 90, 0.5);
+        return voice(t, { dur: 2.5, f0: 66, f1: 44, flutter: 13, depth: 0.6, jitter: 0.5, noise: 0.45, drive: 3.2, vol: 0.78, attack: 0.2 });
       }
     },
     {
-      name: 'The Machine Gun', emoji: '🔫', color: '#ff8c42',
-      fn: function(ctx) {
-        // Rapid-fire short bursts – cheeks flapping
-        var t = ctx.currentTime;
-        var gaps = [0, 0.11, 0.21, 0.30, 0.38, 0.45, 0.51, 0.56, 0.60, 0.63];
-        gaps.forEach(function(dt, i) {
-          var o = ctx.createOscillator();
-          var lfo = ctx.createOscillator();
-          var lfoG = ctx.createGain();
-          var g = ctx.createGain();
-          o.type = 'sawtooth';
-          o.frequency.value = 140 - i * 8;
-          lfo.frequency.value = 40; lfoG.gain.value = 0.3;
-          lfo.connect(lfoG); lfoG.connect(g.gain);
-          var bDur = 0.07;
-          g.gain.setValueAtTime(0.6, t + dt);
-          g.gain.exponentialRampToValueAtTime(0.0001, t + dt + bDur);
-          o.connect(g); g.connect(dest());
-          noise(ctx, t + dt, bDur, 0.4, 80, 500);
-          lfo.start(t + dt); o.start(t + dt);
-          o.stop(t + dt + bDur + 0.02); lfo.stop(t + dt + bDur + 0.02);
-        });
+      name: 'The Surprise', emoji: '😱', color: '#ffd93d', vib: [30, 200, 200],
+      play: function (t) {
+        voice(t, { dur: 0.14, f0: 210, f1: 170, flutter: 40, depth: 0.4, noise: 0.3, drive: 1.4, vol: 0.14 });
+        voice(t + 0.2, { dur: 0.5, f0: 155, f1: 66, flutter: 36, depth: 0.6, noise: 0.8, drive: 4, vol: 0.9, attack: 0.006 });
+        return 0.75;
       }
     },
     {
-      name: 'The Rumbler', emoji: '🌋', color: '#ff8c42',
-      fn: function(ctx) {
-        // Deep, prolonged, belly-shaking
-        var t = ctx.currentTime;
-        noise(ctx, t, 2.5, 0.4, 30, 150);
-        var o = ctx.createOscillator();
-        var lfo = ctx.createOscillator();
-        var lfoG = ctx.createGain();
-        var g = ctx.createGain();
-        o.type = 'sawtooth'; o.frequency.value = 70;
-        o.frequency.setValueAtTime(70, t);
-        o.frequency.linearRampToValueAtTime(80, t + 0.6);
-        o.frequency.exponentialRampToValueAtTime(50, t + 2.5);
-        lfo.frequency.value = 14; lfoG.gain.value = 0.45;
-        lfo.connect(lfoG); lfoG.connect(g.gain);
-        g.gain.setValueAtTime(0, t);
-        g.gain.linearRampToValueAtTime(0.7, t + 0.25);
-        g.gain.setValueAtTime(0.65, t + 1.8);
-        g.gain.exponentialRampToValueAtTime(0.0001, t + 2.5);
-        o.connect(g); g.connect(dest());
-        lfo.start(t); o.start(t); o.stop(t + 2.55); lfo.stop(t + 2.55);
+      name: 'The Bathtub', emoji: '🛁', color: '#54baff', vib: [40, 60, 40, 60, 40],
+      play: function (t) {
+        noiseBurst(t, 1.4, 0.14, 300, 0.6);
+        bubbles(t, 11, 1.25, 105, 0.5);
+        return 1.45;
       }
     },
     {
-      name: 'The Surprise', emoji: '😱', color: '#ffe94d',
-      fn: function(ctx) {
-        // Unexpected – starts tiny then BLASTS
-        var t = ctx.currentTime;
-        var o = ctx.createOscillator();
-        var lfo = ctx.createOscillator();
-        var lfoG = ctx.createGain();
-        var g = ctx.createGain();
-        o.type = 'sawtooth';
-        o.frequency.setValueAtTime(200, t);
-        o.frequency.exponentialRampToValueAtTime(80, t + 0.6);
-        lfo.frequency.value = 35; lfoG.gain.value = 0.4;
-        lfo.connect(lfoG); lfoG.connect(g.gain);
-        g.gain.setValueAtTime(0.05, t);
-        g.gain.linearRampToValueAtTime(0.05, t + 0.15); // quiet start
-        g.gain.linearRampToValueAtTime(0.9, t + 0.2);   // BLAST
-        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.6);
-        o.connect(g); g.connect(dest());
-        noise(ctx, t + 0.15, 0.45, 0.7, 80, 600);
-        lfo.start(t); o.start(t); o.stop(t + 0.65); lfo.stop(t + 0.65);
-      }
-    },
-    {
-      name: 'The Bathtub', emoji: '🛁', color: '#4db8ff',
-      fn: function(ctx) {
-        // Underwater bubbles – situational classic
-        var t = ctx.currentTime;
-        for (var i = 0; i < 10; i++) {
-          (function(i) {
-            var dt = i * 0.13 + Math.random() * 0.06;
-            var o = ctx.createOscillator();
-            var g = ctx.createGain();
-            var filt = ctx.createBiquadFilter();
-            filt.type = 'bandpass';
-            filt.frequency.value = 300 + Math.random() * 200;
-            filt.Q.value = 3;
-            o.type = 'sine';
-            var f = 90 + Math.random() * 60;
-            o.frequency.setValueAtTime(f * 1.3, t + dt);
-            o.frequency.exponentialRampToValueAtTime(f, t + dt + 0.12);
-            var bVol = 0.5 - i * 0.03;
-            g.gain.setValueAtTime(bVol, t + dt);
-            g.gain.exponentialRampToValueAtTime(0.0001, t + dt + 0.15);
-            o.connect(filt); filt.connect(g); g.connect(dest());
-            o.start(t + dt); o.stop(t + dt + 0.18);
-            noise(ctx, t + dt, 0.12, 0.2, 200, 800);
-          })(i);
-        }
-      }
-    },
-    {
-      name: 'The Office Chair', emoji: '🪑', color: '#c94dff',
-      fn: function(ctx) {
-        // Leather seat squeak + fart ambiguity
-        var t = ctx.currentTime;
-        // Chair squeak (high friction tone)
+      name: 'The Office Chair', emoji: '🪑', color: '#c06bff', vib: [80, 60, 150],
+      play: function (t) {
+        // leather squeak first…
+        var ctx = audioCtx;
         var sq = ctx.createOscillator();
-        var sqG = ctx.createGain();
         sq.type = 'sawtooth';
-        sq.frequency.setValueAtTime(380, t);
-        sq.frequency.linearRampToValueAtTime(420, t + 0.05);
-        sq.frequency.linearRampToValueAtTime(360, t + 0.12);
-        sqG.gain.setValueAtTime(0.3, t);
+        sq.frequency.setValueAtTime(390, t);
+        sq.frequency.linearRampToValueAtTime(440, t + 0.05);
+        sq.frequency.linearRampToValueAtTime(350, t + 0.13);
+        var sqG = ctx.createGain();
+        sqG.gain.setValueAtTime(0.0001, t);
+        sqG.gain.exponentialRampToValueAtTime(0.2, t + 0.02);
         sqG.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
-        sq.connect(sqG); sqG.connect(dest());
+        var sqBP = ctx.createBiquadFilter();
+        sqBP.type = 'bandpass';
+        sqBP.frequency.value = 900;
+        sqBP.Q.value = 2;
+        sq.connect(sqBP); sqBP.connect(sqG); sqG.connect(master);
         sq.start(t); sq.stop(t + 0.2);
-        // Then the real fart underneath
-        var o = ctx.createOscillator();
-        var lfo = ctx.createOscillator();
-        var lfoG = ctx.createGain();
-        var g = ctx.createGain();
-        o.type = 'sawtooth'; o.frequency.value = 110;
-        o.frequency.exponentialRampToValueAtTime(70, t + 0.5);
-        lfo.frequency.value = 30; lfoG.gain.value = 0.35;
-        lfo.connect(lfoG); lfoG.connect(g.gain);
-        g.gain.setValueAtTime(0.55, t + 0.05);
-        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.55);
-        o.connect(g); g.connect(dest());
-        noise(ctx, t + 0.05, 0.5, 0.4, 80, 400);
-        lfo.start(t); o.start(t); o.stop(t + 0.58); lfo.stop(t + 0.58);
+        // …then the truth comes out
+        return 0.1 + voice(t + 0.1, { dur: 0.5, f0: 112, f1: 68, flutter: 30, depth: 0.55, noise: 0.45, drive: 2.6, vol: 0.66 });
       }
     },
     {
-      name: 'The Elevator', emoji: '🛗', color: '#4dffb4',
-      fn: function(ctx) {
-        // Tiny, embarrassed – full silence around you
-        var t = ctx.currentTime;
-        var o = ctx.createOscillator();
-        var lfo = ctx.createOscillator();
-        var lfoG = ctx.createGain();
-        var g = ctx.createGain();
-        o.type = 'sawtooth';
-        o.frequency.setValueAtTime(180, t);
-        o.frequency.exponentialRampToValueAtTime(120, t + 0.22);
-        lfo.frequency.value = 38; lfoG.gain.value = 0.35;
-        lfo.connect(lfoG); lfoG.connect(g.gain);
-        g.gain.setValueAtTime(0.45, t);
-        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
-        o.connect(g); g.connect(dest());
-        noise(ctx, t, 0.22, 0.35, 120, 600);
-        lfo.start(t); o.start(t); o.stop(t + 0.25); lfo.stop(t + 0.25);
+      name: 'The Elevator', emoji: '🛗', color: '#3dffb0', vib: [70],
+      play: function (t) {
+        return voice(t, { dur: 0.26, f0: 185, f1: 115, flutter: 40, depth: 0.5, noise: 0.4, drive: 2, vol: 0.5, attack: 0.008 });
       }
     },
     {
-      name: 'The Finale', emoji: '🎆', color: '#ff4fa3',
-      fn: function(ctx) {
-        // Epic, multi-stage – the grand finale
-        var t = ctx.currentTime;
-        // Stage 1: build-up rumble
-        noise(ctx, t, 0.4, 0.3, 40, 200);
-        // Stage 2: main blast
-        var o = ctx.createOscillator();
-        var lfo = ctx.createOscillator();
-        var lfoG = ctx.createGain();
-        var g = ctx.createGain();
-        o.type = 'sawtooth';
-        o.frequency.setValueAtTime(140, t + 0.3);
-        o.frequency.exponentialRampToValueAtTime(55, t + 1.4);
-        lfo.frequency.value = 32; lfoG.gain.value = 0.5;
-        lfo.connect(lfoG); lfoG.connect(g.gain);
-        g.gain.setValueAtTime(0, t);
-        g.gain.linearRampToValueAtTime(0.85, t + 0.35);
-        g.gain.exponentialRampToValueAtTime(0.0001, t + 1.4);
-        o.connect(g); g.connect(dest());
-        noise(ctx, t + 0.3, 1.1, 0.65, 70, 500);
-        // Stage 3: wet aftershock
-        noise(ctx, t + 1.1, 0.4, 0.4, 150, 900);
-        lfo.start(t); o.start(t + 0.3); o.stop(t + 1.45); lfo.stop(t + 1.45);
+      name: 'The Finale', emoji: '🎆', color: '#ff5ca8', vib: [100, 60, 400, 80, 150],
+      play: function (t) {
+        noiseBurst(t, 0.4, 0.28, 110, 0.5);                       // build-up
+        voice(t + 0.28, { dur: 1.15, f0: 145, f1: 52, flutter: 30, depth: 0.6, jitter: 0.5, noise: 0.65, drive: 3.6, vol: 0.88, attack: 0.01 });
+        bubbles(t + 1.25, 5, 0.4, 120, 0.35);                     // wet aftershock
+        return 1.75;
       }
-    },
+    }
   ];
 
-  // ── State ──────────────────────────────────────────────────────────────────
-  var playCount = 0;
-  var lastIdx   = -1;
-  var busy      = false;
+  // ═══════════════════════════════════════════════════════════════
+  //  STATE
+  // ═══════════════════════════════════════════════════════════════
+  var store = {
+    get: function (k, d) {
+      try { var v = localStorage.getItem('gmf.' + k); return v === null ? d : JSON.parse(v); }
+      catch (e) { return d; }
+    },
+    set: function (k, v) {
+      try { localStorage.setItem('gmf.' + k, JSON.stringify(v)); } catch (e) { /* private mode */ }
+    }
+  };
 
-  // ── UI helpers ─────────────────────────────────────────────────────────────
+  var playCount = store.get('rips', 0);
+  var lastIdx = -1;
+  var busy = false;
+  var mode = 'free';            // 'free' | 'guess'
+  var mysteryIdx = null;        // active guess-mode secret
+  var guessLocked = false;      // options shown, waiting for pick
+  var score = 0;
+  var streak = 0;
+  var bestStreak = store.get('bestStreak', 0);
+
+  var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // ═══════════════════════════════════════════════════════════════
+  //  UI
+  // ═══════════════════════════════════════════════════════════════
+  var $ = function (id) { return document.getElementById(id); };
+
   function setStatus(type, msg) {
-    var el = document.getElementById('statusBar');
+    var el = $('statusBar');
     el.className = 's-' + type;
     el.textContent = msg;
   }
 
+  function vibrate(pattern) {
+    if (navigator.vibrate) { try { navigator.vibrate(pattern); } catch (e) {} }
+  }
+
   function showSoundName(s) {
-    var n = document.getElementById('soundName');
-    var e = document.getElementById('soundEmoji');
-    document.getElementById('soundLabel').textContent = 'You just ripped:';
-    n.classList.remove('visible'); e.classList.remove('visible');
-    setTimeout(function() {
+    var n = $('soundName');
+    var e = $('soundEmoji');
+    $('soundLabel').textContent = mode === 'guess' ? 'It was:' : 'You just ripped:';
+    n.classList.remove('visible');
+    e.classList.remove('visible');
+    setTimeout(function () {
       n.textContent = s.name;
       n.style.color = s.color;
       e.textContent = s.emoji;
-      n.classList.add('visible'); e.classList.add('visible');
+      n.classList.add('visible');
+      e.classList.add('visible');
     }, 40);
   }
 
+  function hideSoundName(labelText) {
+    $('soundLabel').textContent = labelText || '—';
+    $('soundName').classList.remove('visible');
+    $('soundEmoji').classList.remove('visible');
+  }
+
   function animateBtn() {
-    var b = document.getElementById('fartBtn');
+    if (reduceMotion) return;
+    var b = $('fartBtn');
     b.classList.remove('shake');
     void b.offsetWidth;
     b.classList.add('shake');
-    b.addEventListener('animationend', function() { b.classList.remove('shake'); }, { once: true });
+    b.addEventListener('animationend', function () { b.classList.remove('shake'); }, { once: true });
   }
 
   function pulseRings() {
-    ['ring1','ring2','ring3'].forEach(function(id, i) {
-      var el = document.getElementById(id);
+    if (reduceMotion) return;
+    ['ring1', 'ring2', 'ring3'].forEach(function (id, i) {
+      var el = $(id);
       el.classList.remove('animate');
       void el.offsetWidth;
-      setTimeout(function() {
+      setTimeout(function () {
         el.classList.add('animate');
-        el.addEventListener('animationend', function() { el.classList.remove('animate'); }, { once: true });
+        el.addEventListener('animationend', function () { el.classList.remove('animate'); }, { once: true });
       }, i * 90);
     });
   }
 
   function spawnParticles(color) {
-    var container = document.getElementById('particles');
-    var btn = document.getElementById('fartBtn');
-    var r = btn.getBoundingClientRect();
+    if (reduceMotion) return;
+    var container = $('particles');
+    var r = $('fartBtn').getBoundingClientRect();
     var cx = r.left + r.width / 2;
-    var cy = r.top  + r.height / 2;
-    var palette = [color, '#ffe94d', '#ff4fa3', '#4dffb4', '#ffffff'];
+    var cy = r.top + r.height / 2;
+    var palette = [color, '#ffd93d', '#ff5ca8', '#3dffb0', '#ffffff'];
     for (var i = 0; i < 18; i++) {
-      var p  = document.createElement('div');
+      var p = document.createElement('div');
       p.className = 'particle';
-      var sz = 6  + Math.random() * 12;
-      var a  = Math.random() * Math.PI * 2;
-      var d  = 90 + Math.random() * 160;
-      var c  = palette[Math.floor(Math.random() * palette.length)];
+      var sz = 6 + Math.random() * 12;
+      var a = Math.random() * Math.PI * 2;
+      var d = 90 + Math.random() * 160;
+      var c = palette[Math.floor(Math.random() * palette.length)];
       p.style.cssText = 'width:' + sz + 'px;height:' + sz + 'px;background:' + c
-        + ';left:' + (cx - sz/2) + 'px;top:' + (cy - sz/2) + 'px'
-        + ';--tx:' + (Math.cos(a)*d) + 'px;--ty:' + (Math.sin(a)*d) + 'px'
-        + ';animation-duration:' + (0.6 + Math.random()*0.4) + 's';
+        + ';left:' + (cx - sz / 2) + 'px;top:' + (cy - sz / 2) + 'px'
+        + ';--tx:' + (Math.cos(a) * d) + 'px;--ty:' + (Math.sin(a) * d) + 'px'
+        + ';animation-duration:' + (0.6 + Math.random() * 0.4) + 's';
       container.appendChild(p);
-      p.addEventListener('animationend', function() { this.remove(); });
+      p.addEventListener('animationend', function () { this.remove(); });
     }
   }
 
   function spawnClouds() {
-    var icons = ['💨','💨','✨','🌿'];
+    if (reduceMotion) return;
+    var icons = ['💨', '💨', '✨', '🌿'];
     for (var i = 0; i < 3; i++) {
-      (function(delay) {
-        setTimeout(function() {
+      (function (delay) {
+        setTimeout(function () {
           var c = document.createElement('div');
           c.className = 'cloud';
-          c.textContent = icons[Math.floor(Math.random()*icons.length)];
-          c.style.left = (15 + Math.random()*65) + '%';
-          c.style.top  = (25 + Math.random()*45) + '%';
+          c.setAttribute('aria-hidden', 'true');
+          c.textContent = icons[Math.floor(Math.random() * icons.length)];
+          c.style.left = (15 + Math.random() * 65) + '%';
+          c.style.top = (25 + Math.random() * 45) + '%';
           c.style.animationDuration = (2 + Math.random()) + 's';
           document.body.appendChild(c);
-          c.addEventListener('animationend', function() { c.remove(); });
+          c.addEventListener('animationend', function () { c.remove(); });
         }, delay);
       })(i * 140);
     }
   }
 
   function highlightPill(idx, s) {
-    document.querySelectorAll('.pill').forEach(function(p) {
+    document.querySelectorAll('.pill').forEach(function (p) {
       p.classList.remove('active');
       p.style.cssText = '';
     });
-    var p = document.getElementById('pill-' + idx);
+    var p = $('pill-' + idx);
     if (p) {
       p.classList.add('active');
       p.style.borderColor = s.color + '88';
-      p.style.color       = s.color;
-      p.style.background  = s.color + '22';
-      setTimeout(function() { p.classList.remove('active'); p.style.cssText = ''; }, 2200);
+      p.style.color = s.color;
+      p.style.background = s.color + '22';
+      setTimeout(function () { p.classList.remove('active'); p.style.cssText = ''; }, 2200);
     }
   }
 
   function updateCounter() {
-    var msgs = ['', 'First blood! 🎉', 'Getting started 👀', 'Warming up 🔥', 'No shame 😂', 'Prolific 💪'];
-    var el = document.getElementById('counterLabel');
+    var msgs = ['ready to rip', 'First blood! 🎉', 'Getting started 👀', 'Warming up 🔥', 'No shame 😂', 'Prolific 💪'];
+    var el = $('counterLabel');
     if (playCount < msgs.length) el.textContent = msgs[playCount];
-    else if (playCount < 15)     el.textContent = playCount + ' rips 💨';
-    else if (playCount < 25)     el.textContent = playCount + ' rips 🤢';
-    else                         el.textContent = playCount + ' rips — seek help 💀';
+    else if (playCount < 15) el.textContent = playCount + ' rips 💨';
+    else if (playCount < 25) el.textContent = playCount + ' rips 🤢';
+    else el.textContent = playCount + ' rips — seek help 💀';
   }
 
-  // ── Main play function ─────────────────────────────────────────────────────
-  function doPlay() {
-    var ctx = getCtx();
-    if (!ctx) return;
+  function updateScore() {
+    $('scoreLine').textContent = 'Score ' + score + ' · Streak ' + streak + ' · Best ' + bestStreak;
+  }
 
+  // ═══════════════════════════════════════════════════════════════
+  //  PLAYBACK
+  // ═══════════════════════════════════════════════════════════════
+  function playIdx(idx) {
+    var s = SOUNDS[idx];
+    var t = audioCtx.currentTime + 0.03;
+    var dur = 1;
+    try {
+      dur = s.play(t) || 1;
+    } catch (e) {
+      setStatus('err', '❌ ' + e.message);
+      return 0;
+    }
+    vibrate(s.vib);
+    playCount++;
+    store.set('rips', playCount);
+    animateBtn();
+    pulseRings();
+    spawnClouds();
+    updateCounter();
+    return dur;
+  }
+
+  function pickRandom() {
     var idx;
     do { idx = Math.floor(Math.random() * SOUNDS.length); }
     while (idx === lastIdx && SOUNDS.length > 1);
     lastIdx = idx;
+    return idx;
+  }
 
+  function freePlay() {
+    var idx = pickRandom();
     var s = SOUNDS[idx];
-    try {
-      s.fn(ctx);
+    if (playIdx(idx)) {
       setStatus('ok', '▶ ' + s.emoji + ' ' + s.name);
-    } catch(e) {
-      setStatus('err', '❌ ' + e.message);
-      console.error(e);
+      showSoundName(s);
+      spawnParticles(s.color);
+      highlightPill(idx, s);
+    }
+  }
+
+  // ── Guess mode ───────────────────────────────────────────────
+  function shuffle(a) {
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var tmp = a[i]; a[i] = a[j]; a[j] = tmp;
+    }
+    return a;
+  }
+
+  function startGuessRound() {
+    mysteryIdx = pickRandom();
+    guessLocked = true;
+    hideSoundName('Mystery fart…');
+    setStatus('warn', '🕵️ what was THAT? (tap 💩 to replay)');
+
+    // build 3 options: the answer + 2 decoys
+    var decoys = [];
+    while (decoys.length < 2) {
+      var d = Math.floor(Math.random() * SOUNDS.length);
+      if (d !== mysteryIdx && decoys.indexOf(d) === -1) decoys.push(d);
+    }
+    var opts = shuffle([mysteryIdx, decoys[0], decoys[1]]);
+    document.querySelectorAll('.guess-btn').forEach(function (btn, i) {
+      var s = SOUNDS[opts[i]];
+      btn.textContent = s.emoji + '  ' + s.name;
+      btn.dataset.idx = opts[i];
+      btn.className = 'guess-btn';
+      btn.disabled = false;
+    });
+    playIdx(mysteryIdx);
+    spawnParticles('#c06bff');
+  }
+
+  function answerGuess(btn) {
+    if (!guessLocked || mysteryIdx === null) return;
+    var picked = parseInt(btn.dataset.idx, 10);
+    var s = SOUNDS[mysteryIdx];
+    guessLocked = false;
+
+    document.querySelectorAll('.guess-btn').forEach(function (b) {
+      b.disabled = true;
+      var bi = parseInt(b.dataset.idx, 10);
+      if (bi === mysteryIdx) b.classList.add('correct');
+      else if (b === btn) b.classList.add('wrong');
+    });
+
+    if (picked === mysteryIdx) {
+      score++;
+      streak++;
+      if (streak > bestStreak) { bestStreak = streak; store.set('bestStreak', bestStreak); }
+      setStatus('ok', '✅ nailed it! nose of a bloodhound');
+      spawnParticles(s.color);
+      vibrate([40, 30, 40]);
+    } else {
+      streak = 0;
+      setStatus('err', '❌ nope — it was ' + s.name);
+      vibrate([200]);
+    }
+    showSoundName(s);
+    highlightPill(mysteryIdx, s);
+    updateScore();
+    mysteryIdx = null;
+  }
+
+  function guessPlay() {
+    if (mysteryIdx !== null && guessLocked) {
+      playIdx(mysteryIdx);       // replay the same mystery sound
+      setStatus('warn', '🔁 one more listen…');
       return;
     }
-
-    playCount++;
-    showSoundName(s);
-    animateBtn();
-    pulseRings();
-    spawnParticles(s.color);
-    spawnClouds();
-    highlightPill(idx, s);
-    updateCounter();
+    startGuessRound();
   }
 
-  function play() {
+  // ── Mode switching ───────────────────────────────────────────
+  function setMode(m) {
+    mode = m;
+    mysteryIdx = null;
+    guessLocked = false;
+    $('modeFree').setAttribute('aria-pressed', String(m === 'free'));
+    $('modeGuess').setAttribute('aria-pressed', String(m === 'guess'));
+    $('guessArea').classList.toggle('visible', m === 'guess');
+    document.querySelectorAll('.guess-btn').forEach(function (b) {
+      b.className = 'guess-btn';
+      b.textContent = '?';
+      b.disabled = true;
+    });
+    hideSoundName();
+    if (m === 'guess') {
+      $('subtitle').textContent = 'tap · listen · guess';
+      setStatus('warn', 'tap the button to hear a mystery fart');
+      updateScore();
+    } else {
+      $('subtitle').textContent = 'tap to rip one';
+      setStatus('warn', 'tap the button to rip one');
+    }
+  }
+
+  // ── Main tap handler ─────────────────────────────────────────
+  function onMainTap() {
     if (busy) return;
     busy = true;
-    setTimeout(function() { busy = false; }, 250);
+    setTimeout(function () { busy = false; }, 250);
 
-    // Safari iOS: AudioContext must be created/resumed synchronously
-    // inside a user gesture handler (touchstart or touchend)
-    var AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) { setStatus('err', '❌ Web Audio not supported'); return; }
+    var ctx = ensureCtx();
+    if (!ctx) { setStatus('err', '❌ Web Audio not supported'); return; }
 
-    if (!audioCtx) {
-      try { audioCtx = new AC(); } catch(e) { setStatus('err', '❌ ' + e.message); return; }
-    }
-
-    if (audioCtx.state === 'suspended') {
-      // resume() must be called synchronously in the gesture, then we play
-      audioCtx.resume().then(function() {
-        doPlay();
-      }).catch(function(e) {
-        setStatus('err', '❌ resume: ' + e.message);
+    var go = mode === 'guess' ? guessPlay : freePlay;
+    if (ctx.state === 'suspended') {
+      // resume() must be triggered from the user gesture (iOS)
+      ctx.resume().then(go).catch(function (e) {
+        setStatus('err', '❌ audio: ' + e.message);
       });
     } else {
-      doPlay();
+      go();
     }
   }
 
-  // ── Init ───────────────────────────────────────────────────────────────────
-  window.addEventListener('DOMContentLoaded', function() {
-    var container = document.getElementById('pills');
-    SOUNDS.forEach(function(s, i) {
-      var p = document.createElement('div');
+  function toggleMute() {
+    muted = !muted;
+    var b = $('muteBtn');
+    b.textContent = muted ? '🔇' : '🔊';
+    b.setAttribute('aria-pressed', String(muted));
+    b.setAttribute('aria-label', muted ? 'Unmute sounds' : 'Mute sounds');
+    if (master) master.gain.value = muted ? 0 : 1.35;
+    store.set('muted', muted);
+  }
+
+  // ═══════════════════════════════════════════════════════════════
+  //  INIT
+  // ═══════════════════════════════════════════════════════════════
+  window.addEventListener('DOMContentLoaded', function () {
+    var pills = $('pills');
+    SOUNDS.forEach(function (s, i) {
+      var p = document.createElement('li');
       p.className = 'pill';
       p.id = 'pill-' + i;
       p.textContent = s.emoji + ' ' + s.name;
-      container.appendChild(p);
+      pills.appendChild(p);
     });
 
     if (!window.AudioContext && !window.webkitAudioContext) {
@@ -877,22 +1149,42 @@ animation: cloudFloat 3s ease-out forwards;
       return;
     }
 
-    var btn = document.getElementById('fartBtn');
+    if (store.get('muted', false)) toggleMute();
+    updateCounter();
 
-    // iOS Safari requires touch events, not just click
-    btn.addEventListener('touchstart', function(e) {
-      e.preventDefault(); // prevent double-firing with click
-      play();
-    }, { passive: false });
+    var btn = $('fartBtn');
+    if (window.PointerEvent) {
+      btn.addEventListener('pointerdown', function (e) {
+        if (e.button === 0 || e.pointerType !== 'mouse') onMainTap();
+      });
+      // pointerdown already handled it; kill the follow-up click
+      btn.addEventListener('click', function (e) { e.preventDefault(); });
+    } else {
+      btn.addEventListener('click', onMainTap);
+    }
 
-    // Fallback for desktop / non-touch
-    btn.addEventListener('click', function(e) {
-      // Only fire if not already triggered by touch
-      if (!('ontouchstart' in window)) play();
+    $('modeFree').addEventListener('click', function () { if (mode !== 'free') setMode('free'); });
+    $('modeGuess').addEventListener('click', function () { if (mode !== 'guess') setMode('guess'); });
+    $('muteBtn').addEventListener('click', toggleMute);
+
+    document.querySelectorAll('.guess-btn').forEach(function (b) {
+      b.disabled = true;
+      b.addEventListener('click', function () { answerGuess(b); });
     });
 
-    document.addEventListener('keydown', function(e) {
-      if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); play(); }
+    document.addEventListener('keydown', function (e) {
+      if (e.repeat) return;
+      if (e.code === 'Space' || e.code === 'Enter') {
+        if (document.activeElement && document.activeElement.tagName === 'BUTTON'
+            && document.activeElement !== btn) return; // let focused buttons handle it
+        e.preventDefault();
+        onMainTap();
+      } else if (e.key === 'm' || e.key === 'M') {
+        toggleMute();
+      } else if (mode === 'guess' && guessLocked && ['1', '2', '3'].indexOf(e.key) !== -1) {
+        var gb = document.querySelectorAll('.guess-btn')[parseInt(e.key, 10) - 1];
+        if (gb && !gb.disabled) answerGuess(gb);
+      }
     });
   });
 
